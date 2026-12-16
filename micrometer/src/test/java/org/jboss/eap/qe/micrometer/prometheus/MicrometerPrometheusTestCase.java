@@ -84,7 +84,8 @@ public class MicrometerPrometheusTestCase {
     }
 
     /**
-     * Map prometheus output to the end-point that WF Metrics is using. Startup-error is expected.
+     * Map prometheus output to the end-point that WF Metrics is using. Management operation with this
+     * configuration should fail.
      */
     @Test
     public void wfMetricsEnabledTest() throws Exception {

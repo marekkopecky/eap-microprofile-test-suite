@@ -45,6 +45,7 @@ public class MicrometerPrometheusSetup {
      * @param client Creaper client
      * @param context Prometheus end-point
      * @param security Security enabled/disabled
+     * @return whether the operation is successful or not
      */
     public static boolean set(OnlineManagementClient client, String context, boolean security)
             throws IOException, InterruptedException, TimeoutException {
