@@ -10,7 +10,6 @@ import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
 import jakarta.ws.rs.core.Response;
 
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -33,10 +32,7 @@ import org.jboss.eap.qe.microprofile.tooling.server.log.ModelNodeLogChecker;
 import org.jboss.resteasy.client.jaxrs.ResteasyClientBuilder;
 import org.jboss.resteasy.client.jaxrs.engines.ApacheHttpClientEngine;
 import org.junit.AfterClass;
-import org.junit.Assume;
-import org.junit.Before;
 import org.junit.BeforeClass;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.wildfly.extras.creaper.core.online.OnlineManagementClient;
@@ -52,29 +48,11 @@ public class MicrometerPrometheusTestCase {
             ArquillianDescriptorWrapper.getArquillianDescriptor());
     private static final int GET_LAST_LOGS_COUNT = 40;
 
-    private static boolean serverTypeCheck() {
-        String manifectArtifactId = System.getProperty("channel-manifest.artifactId");
-        // standard distribution
-        return (System.getProperty("ts.bootable") == null
-                && Paths.get(System.getProperty("jboss.dist")).getFileName().toString().toLowerCase().contains("eap")) ||
-        // bootable jar distribution
-                (System.getProperty("ts.bootable") != null && manifectArtifactId != null
-                        && manifectArtifactId.toLowerCase().contains("eap"));
-    }
-
-    @Before
-    public void testServerTypeCheck() {
-        Assume.assumeTrue(serverTypeCheck());
-    }
-
     /**
      * Enable micrometer and prometheus registry before first test execution
      */
     @BeforeClass
     public static void enableMicrometer() throws Exception {
-        if (!serverTypeCheck()) {
-            return;
-        }
         client = ManagementClientProvider.onlineStandalone();
         MicrometerServerConfiguration.enableMicrometer(client, null, true, false);
         MicrometerPrometheusSetup.enable(client);
@@ -85,9 +63,6 @@ public class MicrometerPrometheusTestCase {
      */
     @AfterClass
     public static void disableMicrometer() throws Exception {
-        if (!serverTypeCheck()) {
-            return;
-        }
         try {
             MicrometerServerConfiguration.disableMicrometer(client, true);
             MicrometerPrometheusSetup.disable(client);
@@ -112,13 +87,11 @@ public class MicrometerPrometheusTestCase {
      * Map prometheus output to the end-point that WF Metrics is using. Startup-error is expected.
      */
     @Test
-    @Ignore("https://redhat.atlassian.net/browse/WFWIP-715")
     public void wfMetricsEnabledTest() throws Exception {
-        MicrometerPrometheusSetup.set(client, "/metrics", false);
         try {
-            assertTrue(
+            assertFalse(
                     "\"/metrics\" endpoint should be used by WF metrics, but MicroMeter allows to expose its own metrics there",
-                    new ModelNodeLogChecker(client, GET_LAST_LOGS_COUNT).logContains("WFLYDMHTTP0017"));
+                    MicrometerPrometheusSetup.set(client, "/metrics", false));
         } finally {
             MicrometerPrometheusSetup.set(client, false);
         }
@@ -133,6 +106,7 @@ public class MicrometerPrometheusTestCase {
         client.execute("/subsystem=metrics:remove");
         try {
             client.execute("/extension=org.wildfly.extension.metrics:remove");
+            new Administration(client).reload();
             try {
                 MicrometerPrometheusSetup.set(client, "/metrics", false);
                 try {
@@ -148,6 +122,7 @@ public class MicrometerPrometheusTestCase {
         } finally {
             client.execute(
                     "/subsystem=metrics:add(exposed-subsystems=[\"*\"], prefix=\"${wildfly.metrics.prefix:jboss}\", security-enabled=false)");
+            new Administration(client).reload();
         }
     }
 
@@ -191,7 +166,6 @@ public class MicrometerPrometheusTestCase {
      * Check that micrometer shows real values of restricted metrics if proper user with proper RBAC role is used
      */
     @Test
-    @Ignore("https://redhat.atlassian.net/browse/WFWIP-716")
     public void rbacTest() throws Exception {
         MgmtUsersSetup.setup();
         try {
@@ -210,9 +184,7 @@ public class MicrometerPrometheusTestCase {
                         // get metrics with user without Monitor RBAC role
                         List<String> response = fetchPrometheusMetricsRequireStatusCode(true, 200).lines()
                                 .collect(Collectors.toList());
-                        MatcherAssert.assertThat(response, Matchers.hasItem(Matchers.allOf(
-                                Matchers.startsWith("io_max_pool_size"),
-                                Matchers.endsWith("0.0"))));
+                        MatcherAssert.assertThat(response, not(Matchers.hasItem(Matchers.startsWith("io_max_pool_size"))));
 
                         // get metrics with user with Monitor RBAC role
                         response = fetchPrometheusMetricsWithRbacRequireStatusCode(200).lines().collect(Collectors.toList());

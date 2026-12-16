@@ -1,7 +1,5 @@
 package org.jboss.eap.qe.microprofile.telemetry.metrics.namefellow;
 
-import java.nio.file.Paths;
-
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
 import org.jboss.arquillian.container.test.api.Deployment;
@@ -35,21 +33,6 @@ public class MoreMetricsImplementationsTest {
     private static OnlineManagementClient client = null;
     private static final int GET_LAST_LOGS_COUNT = 40;
 
-    /**
-     * Returns true in case of EAP, false in case of WF
-     */
-    private static boolean serverTypeCheck() {
-        String manifectArtifactId = System.getProperty("channel-manifest.artifactId");
-        // standard distribution
-        return (System.getProperty("ts.bootable") == null &&
-                System.getProperty("jboss.dist") != null &&
-                Paths.get(System.getProperty("jboss.dist")).getFileName().toString().toLowerCase().contains("eap")) ||
-        // bootable jar distribution
-                (System.getProperty("ts.bootable") != null &&
-                        manifectArtifactId != null &&
-                        manifectArtifactId.toLowerCase().contains("eap"));
-    }
-
     @Deployment()
     public static WebArchive createDeployment1() {
         String mpConfig = "otel.service.name=MultipleDeploymentsMetricsTest-first-deployment\n"
@@ -64,21 +47,15 @@ public class MoreMetricsImplementationsTest {
     @Before
     public void prepareMicroMeter() throws Exception {
         client = ManagementClientProvider.onlineStandalone();
-        // so far Micrometer prometheus is implemented in community stability level only in WF, we need to skip the check for WF tests those are using default stability level
-        if (serverTypeCheck()) {
-            MicrometerServerConfiguration.enableMicrometer(client, null, true, false);
-            MicrometerPrometheusSetup.enable(client);
-        }
+        MicrometerServerConfiguration.enableMicrometer(client, null, true, false);
+        MicrometerPrometheusSetup.enable(client);
     }
 
     @After
     public void disableMicroMeter() throws Exception {
         try {
-            // so far Micrometer prometheus is implemented in community stability level only in WF, we need to skip the check for WF tests those are using default stability level
-            if (serverTypeCheck()) {
-                MicrometerServerConfiguration.disableMicrometer(client, true);
-                MicrometerPrometheusSetup.disable(client);
-            }
+            MicrometerServerConfiguration.disableMicrometer(client, true);
+            MicrometerPrometheusSetup.disable(client);
         } finally {
             client.close();
         }
@@ -90,8 +67,7 @@ public class MoreMetricsImplementationsTest {
     @Test
     @RunAsClient
     public void logTest() throws Exception {
-        // so far Micrometer prometheus is implemented in community stability level only in WF, we need to skip the check for WF tests those are using default stability level
-        int metricsSubsystemsCount = serverTypeCheck() ? 3 : 2;
+        int metricsSubsystemsCount = 3;
 
         ModelNodeLogChecker modelNodeLogChecker = new ModelNodeLogChecker(client, GET_LAST_LOGS_COUNT);
         MatcherAssert.assertThat(

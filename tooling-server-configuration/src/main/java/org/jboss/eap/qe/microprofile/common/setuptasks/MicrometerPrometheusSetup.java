@@ -3,6 +3,7 @@ package org.jboss.eap.qe.microprofile.common.setuptasks;
 import java.io.IOException;
 import java.util.concurrent.TimeoutException;
 
+import org.wildfly.extras.creaper.core.online.ModelNodeResult;
 import org.wildfly.extras.creaper.core.online.OnlineManagementClient;
 import org.wildfly.extras.creaper.core.online.operations.Address;
 import org.wildfly.extras.creaper.core.online.operations.OperationException;
@@ -45,13 +46,20 @@ public class MicrometerPrometheusSetup {
      * @param context Prometheus end-point
      * @param security Security enabled/disabled
      */
-    public static void set(OnlineManagementClient client, String context, boolean security)
+    public static boolean set(OnlineManagementClient client, String context, boolean security)
             throws IOException, InterruptedException, TimeoutException {
         Operations ops = new Operations(client);
-        ops.writeAttribute(PROMETHEUS_REGISTRY_ADDRESS, ATTR_CONTEXT, context);
+        ModelNodeResult result = ops.writeAttribute(PROMETHEUS_REGISTRY_ADDRESS, ATTR_CONTEXT, context);
+        if (!result.isSuccess()) {
+            return false;
+        }
         prometheusContext = context;
-        ops.writeAttribute(PROMETHEUS_REGISTRY_ADDRESS, ATTR_SECURITY_ENABLED, security);
+        result = ops.writeAttribute(PROMETHEUS_REGISTRY_ADDRESS, ATTR_SECURITY_ENABLED, security);
+        if (!result.isSuccess()) {
+            return false;
+        }
         new Administration(client).reload();
+        return true;
     }
 
     /**
