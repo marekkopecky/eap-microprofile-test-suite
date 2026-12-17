@@ -89,6 +89,7 @@ public class MicrometerPrometheusTestCase {
      */
     @Test
     public void wfMetricsEnabledTest() throws Exception {
+        IgnoreWFLY22527.assume(client);
         try {
             assertFalse(
                     "\"/metrics\" endpoint should be used by WF metrics, but MicroMeter allows to expose its own metrics there",
