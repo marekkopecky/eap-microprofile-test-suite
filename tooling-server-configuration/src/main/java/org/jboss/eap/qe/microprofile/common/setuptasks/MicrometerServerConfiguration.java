@@ -1,6 +1,9 @@
 package org.jboss.eap.qe.microprofile.common.setuptasks;
 
+import java.io.IOException;
+
 import org.jboss.eap.qe.microprofile.tooling.server.configuration.creaper.ManagementClientProvider;
+import org.wildfly.extras.creaper.core.online.CliException;
 import org.wildfly.extras.creaper.core.online.OnlineManagementClient;
 import org.wildfly.extras.creaper.core.online.operations.Address;
 import org.wildfly.extras.creaper.core.online.operations.Operations;
@@ -86,6 +89,15 @@ public class MicrometerServerConfiguration {
         if (!skipReload) {
             new Administration(client).reloadIfRequired();
         }
+    }
+
+    /**
+     * Disable micrometer trace logs, ignore possible errors (eg if trace logs have been disabled already)
+     *
+     * @param client
+     */
+    public static void disableTraceLogs(OnlineManagementClient client) throws CliException, IOException {
+        client.execute("/subsystem=logging/logger=io.micrometer:remove()");
     }
 
     /**

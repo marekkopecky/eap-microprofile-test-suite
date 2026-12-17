@@ -213,6 +213,7 @@ public class MicrometerPrometheusTestCase {
      */
     @Test
     public void checkLogsAboutMoreMetricsSubsystemsTest() throws Exception {
+        MicrometerServerConfiguration.disableTraceLogs(client);
         MicroProfileTelemetryServerConfiguration.disableMicroProfileTelemetry(); // make sure that MP Telemetry is disabled
         OpenTelemetryServerConfiguration.disableOpenTelemetry(); // make sure that OpenTelemetry is disabled
         assertTrue("There are WF-Metrics and MicroMeter metrics subsystems, there should be 1 warnings.",
